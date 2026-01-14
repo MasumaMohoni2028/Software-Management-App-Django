@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Task: {{ task.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+  <!-- Task Header -->
+  <h2 class="mb-1">{{ task.title }}</h2>
+
+  <p class="text-muted mb-1">
+    <strong>Project:</strong>
+    <a href="{% url 'project_detail' task.project.id %}">
+      {{ task.project.title }}
+    </a>
+    <br>
+    <strong>Status:</strong> {{ task.get_status_display }}
+    {% if task.due_date %}
+      • <strong>Due:</strong> {{ task.due_date }}
+    {% endif %}
+  </p>
+
+  <!-- Assigned To -->
+  <p class="mb-1">
+    <strong>Assigned to:</strong>
+    {% if task.assigned_to %}
+      {{ task.assigned_to.username }}
+    {% else %}
+      <em>Unassigned</em>
+    {% endif %}
+  </p>
+
+  <!-- Extra Members -->
+  <p class="small mb-3">
+    <strong>Extra members:</strong>
+    {% for u in task.assignees.all %}
+      {{ u.username }}{% if not forloop.last %}, {% endif %}
+    {% empty %}
+      <span class="text-muted">No extra members</span>
+    {% endfor %}
+  </p>
+
+  <!-- Description -->
+  <div class="mb-3">{{ task.description|linebreaks }}</div>
+
+  <!-- Attachment -->
+  {% if task.attachment %}
+    <p>
+      <strong>Attachment:</strong>
+      <a href="{% url 'task_attachment_download' task.id %}">Download file</a>
+    </p>
+  {% endif %}
+
+  <hr>
+
+  <!-- Comments Section -->
+  <h4 class="mb-3">Comments</h4>
+
+  <div class="mb-4">
+    {% for c in comments %}
+      <div class="border rounded p-2 mb-2 bg-light">
+        <div class="small text-muted mb-1">
+          {{ c.author.username }} • {{ c.created_at|date:'Y-m-d H:i' }}
+        </div>
+        <div>{{ c.body|linebreaks }}</div>
+      </div>
+    {% empty %}
+      <p class="text-muted">No comments yet.</p>
+    {% endfor %}
+  </div>
+
+  <!-- Add Comment Form -->
+  <h5>Add a comment</h5>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <div class="mb-3">
+      {{ form.body }}
+      {% if form.body.errors %}
+        <div class="text-danger small">{{ form.body.errors }}</div>
+      {% endif %}
+    </div>
+
+    <button class="btn btn-primary">Post Comment</button>
+  </form>
+
+</div>
+{% endblock %}

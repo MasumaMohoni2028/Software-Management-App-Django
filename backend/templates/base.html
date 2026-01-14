@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}PM System{% endblock %}</title>
+
+    <!-- Bootstrap 5 CSS CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Light/Dark Theme CSS -->
+  <style>
+  /* ----- Dark mode basic body styles ----- */
+  body.dark-mode {
+    background-color: #121212;
+    color: #f0f0f0;
+  }
+
+  /* লিঙ্কগুলো ডার্ক মোডে হালকা রঙে */
+  body.dark-mode a {
+    color: #9ecbff;
+  }
+
+  /* ---------- NAVBAR FIX (মূল সমাধান) ---------- */
+
+  /* ডার্কমোডে navbar-এর ব্যাকগ্রাউন্ড */
+  body.dark-mode .navbar {
+    background-color: #212529 !important;  /* ডার্ক bg */
+    border-bottom: 1px solid #343a40;
+  }
+
+  /* ডার্কমোডে navbar brand + link কালার */
+  body.dark-mode .navbar .navbar-brand,
+  body.dark-mode .navbar .nav-link {
+    color: #f8f9fa !important;  /* প্রায় সাদা */
+  }
+
+  /* hover এ একটু হালকা কালার */
+  body.dark-mode .navbar .nav-link:hover,
+  body.dark-mode .navbar .navbar-brand:hover {
+    color: #e9ecef !important;
+  }
+
+  /* ড্রপডাউনের ব্যাকগ্রাউন্ড & টেক্সট */
+  body.dark-mode .navbar .dropdown-menu {
+    background-color: #343a40;
+    border-color: #495057;
+  }
+
+  body.dark-mode .navbar .dropdown-item {
+    color: #f8f9fa;
+  }
+
+  body.dark-mode .navbar .dropdown-item:hover {
+    background-color: #495057;
+    color: #ffffff;
+  }
+
+  /* নোটিফিকেশন বাটন (ঘণ্টা আইকন) */
+  body.dark-mode #notif-btn {
+    color: #f8f9fa;
+    border-color: #6c757d;
+  }
+
+  body.dark-mode #notif-badge {
+    /* badge আগের মতই থাকবে, চাইলে কাস্টমাইজ করতে পারেন */
+  }
+
+  /* ডার্কমোডে কার্ড ব্যাকগ্রাউন্ড একটু ডার্ক */
+  body.dark-mode .card {
+    background-color: #1e1e1e;
+    color: #f8f9fa;
+    border-color: #343a40;
+  }
+
+  /* টেবিলের জন্য optional tweak */
+  body.dark-mode .table {
+    color: #f8f9fa;
+  }
+  body.dark-mode .table-striped tbody tr:nth-of-type(odd) {
+    background-color: #1a1a1a;
+  }
+</style>
+
+
+    {% block extra_css %}{% endblock %}
+  </head>
+
+  <!-- DEFAULT LIGHT -->
+  <body class="theme-light">
+
+    {% include "ui/partials/navbar.html" %}
+
+    <div class="container mt-4">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- =================================================================== -->
+    <!-- 🌗 THEME TOGGLE SCRIPT -->
+    <!-- =================================================================== -->
+    <script>
+  (function () {
+    const body = document.body
+    const btn = document.getElementById('theme-toggle')
+    const icon = document.getElementById('theme-icon')
+
+    function applyTheme (theme) {
+      if (theme === 'dark') {
+        body.classList.add('dark-mode')
+        if (icon) icon.textContent = '☀️'
+      } else {
+        body.classList.remove('dark-mode')
+        if (icon) icon.textContent = '🌙'
+      }
+    }
+
+    // প্রথমবার লোড: localStorage → না থাকলে OS পছন্দ → default light
+    const saved = localStorage.getItem('theme')
+    const prefersDark = window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+
+    const initial = saved || (prefersDark ? 'dark' : 'light')
+    applyTheme(initial)
+
+    // বাটনে ক্লিক করলে থিম টগল
+    if (btn) {
+      btn.addEventListener('click', function () {
+        const nowDark = body.classList.contains('dark-mode')
+        const next = nowDark ? 'light' : 'dark'
+        applyTheme(next)
+        localStorage.setItem('theme', next)
+      })
+    }
+  })()
+</script>
+
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

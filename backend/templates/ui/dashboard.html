@@ -1,0 +1,12 @@
+﻿{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+  {% if request.user.is_authenticated and request.user.is_admin %}
+    {% include "ui/partials/dashboard_admin.html" %}
+  {% elif request.user.is_authenticated and request.user.is_pm %}
+    {% include "ui/partials/dashboard_pm.html" %}
+  {% else %}
+    {% include "ui/partials/dashboard_member.html" %}
+  {% endif %}
+{% endblock %}

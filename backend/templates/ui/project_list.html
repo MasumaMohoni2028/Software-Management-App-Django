@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Projects{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <!-- শিরোনাম + Create বাটন (Admin + PM) -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Projects</h2>
+
+    {% if user.is_authenticated and user.role != "member" %}
+      <a href="{% url 'project_create' %}" class="btn btn-primary">
+        + Create Project
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Search + Export -->
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+      <input
+        type="text"
+        name="q"
+        value="{{ q }}"
+        class="form-control"
+        placeholder="Search by title or description"
+      >
+    </div>
+
+    <div class="col-md-2">
+      <button class="btn btn-outline-primary">Search</button>
+    </div>
+
+    {% if user.is_authenticated and user.role != "member" %}
+      <div class="col-md-2">
+        <a href="{% url 'project_export_csv' %}" class="btn btn-outline-success">
+          Export CSV
+        </a>
+      </div>
+    {% endif %}
+  </form>
+
+  {% if projects %}
+    <div class="table-responsive">
+      <table class="table table-striped align-middle">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Members</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in projects %}
+            <tr>
+              <td>
+                <a href="{% url 'project_detail' p.id %}">{{ p.title }}</a><br>
+                <small class="text-muted">
+                  {% if p.created_by %}
+                    by {{ p.created_by.username }}
+                  {% else %}
+                    by -
+                  {% endif %}
+                </small>
+              </td>
+              <td>
+                {% for m in p.members.all %}
+                  <span class="badge bg-secondary">{{ m.username }}</span>
+                {% empty %}
+                  <span class="text-muted">No members</span>
+                {% endfor %}
+              </td>
+              <td>
+                <a
+                  href="{% url 'project_detail' p.id %}"
+                  class="btn btn-sm btn-outline-primary"
+                >
+                  Open
+                </a>
+
+                {% if user.is_authenticated and user.role != "member" %}
+                  <a
+                    href="{% url 'project_update' p.id %}"
+                    class="btn btn-sm btn-outline-secondary ms-1"
+                  >
+                    Edit
+                  </a>
+
+                  <form
+                    method="post"
+                    action="{% url 'project_delete' p.id %}"
+                    style="display:inline-block;"
+                    onsubmit="return confirm('Delete this project?');"
+                  >
+                    {% csrf_token %}
+                    <button
+                      type="submit"
+                      class="btn btn-sm btn-outline-danger ms-1"
+                    >
+                      Delete
+                    </button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="alert alert-info">
+      No projects found.
+      {% if user.is_authenticated and user.role != "member" %}
+        You can <a href="{% url 'project_create' %}">create the first project</a>.
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

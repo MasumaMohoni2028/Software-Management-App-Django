@@ -1,0 +1,60 @@
+{# templates/ui/partials/dashboard_pm.html #}
+
+{# resolve URLs safely (error ছাড়াই) #}
+{% url 'project_create' as project_create_url %}
+{% url 'task_create' as task_create_url %}
+
+<div class="container">
+  <h2 class="mb-3">Project Manager Dashboard</h2>
+
+  <div class="row mb-4">
+    <div class="col-md-6">
+      <div class="card p-3">
+        <h5>Your Projects</h5>
+        <div class="small text-muted">
+          {{ projects.count }} projects
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card p-3">
+        <h5>Tasks (in your projects)</h5>
+        <div class="small text-muted">
+          Total: {{ total_tasks }} • Completed: {{ completed }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mb-3">
+    {% if project_create_url %}
+      <a href="{{ project_create_url }}" class="btn btn-primary me-2">Create Project</a>
+    {% endif %}
+    {% if task_create_url %}
+      <a href="{{ task_create_url }}" class="btn btn-secondary">Create Task</a>
+    {% endif %}
+  </div>
+
+  <h4>Your Projects</h4>
+  <div class="row">
+    {% for p in projects %}
+      <div class="col-md-6 mb-3">
+        <div class="card p-3 h-100">
+          <h5>
+            <a href="{% url 'project_detail' p.id %}">
+              {{ p.title }}
+            </a>
+          </h5>
+          <p class="small text-muted">
+            {{ p.description|truncatewords:15 }}
+          </p>
+          <div class="mt-auto">
+            <small>Members: {{ p.members.count }}</small>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <p>No projects assigned to you yet.</p>
+    {% endfor %}
+  </div>
+</div>

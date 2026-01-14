@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Project: {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+      <h2 class="mb-1">{{ project.title }}</h2>
+      <p class="mb-1 text-muted">
+        {% if project.created_by %}Created by {{ project.created_by.username }}{% else %}Created by -{% endif %}
+        • {{ project.created_at|date:"Y-m-d" }}
+      </p>
+      <p class="mb-1">
+        <strong>Start:</strong> {{ project.start_date }}
+        {% if project.end_date %} • <strong>End:</strong> {{ project.end_date }}{% endif %}
+      </p>
+      <p class="mb-0">
+        <strong>Members:</strong>
+        {% for m in project.members.all %}
+          <span class="badge bg-secondary">{{ m.username }}</span>{% if not forloop.last %} {% endif %}
+        {% empty %}
+          <span class="text-muted">No members</span>
+        {% endfor %}
+      </p>
+    </div>
+
+    {% if is_admin or is_pm %}
+      <div class="text-end">
+        <a href="{% url 'project_update' project.id %}" class="btn btn-sm btn-outline-primary mb-2">Edit Project</a>
+        <form method="post" action="{% url 'project_delete' project.id %}" onsubmit="return confirm('Delete this project?');" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-danger">Delete Project</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="mb-4">
+    <p>{{ project.description|default:"No description provided." }}</p>
+    <div class="mb-2"><strong>Progress:</strong></div>
+    <div class="progress" style="max-width:400px;">
+      <div class="progress-bar" role="progressbar" style="width: {{ project.progress }}%;" aria-valuenow="{{ project.progress }}" aria-valuemin="0" aria-valuemax="100">
+        {{ project.progress }}%
+      </div>
+    </div>
+    <p class="mt-2 small text-muted">Total tasks: {{ total_tasks }} • Completed: {{ completed }}</p>
+  </div>
+
+  <div class="row">
+    <div class="col-md-3">
+      <h6>To Do</h6>
+      <div id="col-todo" class="list-group mb-3">
+        {% for t in tasks %}
+          {% if t.status == "todo" %}
+            {% include "ui/partials/task_card.html" with t=t %}
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <h6>In Progress</h6>
+      <div id="col-in-progress" class="list-group mb-3">
+        {% for t in tasks %}
+          {% if t.status == "in_progress" %}
+            {% include "ui/partials/task_card.html" with t=t %}
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <h6>Blocked</h6>
+      <div id="col-blocked" class="list-group mb-3">
+        {% for t in tasks %}
+          {% if t.status == "blocked" %}
+            {% include "ui/partials/task_card.html" with t=t %}
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <h6>Done</h6>
+      <div id="col-done" class="list-group mb-3">
+        {% for t in tasks %}
+          {% if t.status == "done" %}
+            {% include "ui/partials/task_card.html" with t=t %}
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // unchanged JS to mark status — ensure your API endpoint /api/tasks/<id>/ accepts PATCH and works
+  function getCookie(name) {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(';').shift();
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    const buttons = document.querySelectorAll('.btn-mark');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', async function () {
+        const status = this.getAttribute('data-status');
+        const card = this.closest('[data-task-id]');
+        const taskId = card.getAttribute('data-task-id');
+        const csrftoken = getCookie('csrftoken');
+        try {
+          const resp = await fetch(`/api/tasks/${taskId}/`, {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': csrftoken
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ status: status })
+          });
+          if (resp.ok) { window.location.reload(); }
+          else { alert('Could not update task.'); }
+        } catch (e) { alert('Error updating task.'); }
+      });
+    });
+  });
+</script>
+{% endblock %}

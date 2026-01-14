@@ -1,0 +1,81 @@
+{% comment %}
+  Partial: ui/partials/dashboard.html
+  Assumes context contains:
+    - projects (queryset/list)
+    - total_tasks (int)
+    - completed (int)
+{% endcomment %}
+
+<div class="row mb-4">
+  <div class="col-md-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5>Total Projects</h5>
+        <h2>{{ projects.count }}</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5>Total Tasks</h5>
+        <h2>{{ total_tasks }}</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5>Completed Tasks</h5>
+        <h2>{{ completed }}</h2>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-8">
+    <h3>Projects</h3>
+    <div class="row">
+      {% for p in projects %}
+      <div class="col-md-6">
+        <div class="card mb-3 shadow-sm">
+          <div class="card-body">
+            <h5><a href="{% url 'project_detail' p.id %}">{{ p.title }}</a></h5>
+            <p class="small text-muted">
+              {% if p.created_by %}
+                Created by {{ p.created_by.username }}
+              {% else %}
+                Created by Unknown
+              {% endif %}
+               • {{ p.members.count }} members
+            </p>
+            <p>{{ p.description|truncatewords:20 }}</p>
+
+            <div class="progress">
+              <div class="progress-bar" role="progressbar"
+                   style="width: {{ p.progress }}%;" aria-valuenow="{{ p.progress }}"
+                   aria-valuemin="0" aria-valuemax="100">
+                {{ p.progress }}%
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <p>No projects assigned to you.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <h4>Quick actions</h4>
+    <div class="list-group">
+      <a href="{% url 'project_list' %}" class="list-group-item list-group-item-action">All projects</a>
+      <a href="{% url 'project_list' %}?mine=1" class="list-group-item list-group-item-action">My projects</a>
+      <!-- add other shortcuts -->
+    </div>
+  </div>
+</div>

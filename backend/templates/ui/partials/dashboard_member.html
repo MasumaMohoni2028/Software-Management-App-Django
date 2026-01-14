@@ -1,0 +1,49 @@
+{# templates/ui/partials/dashboard_member.html #}
+<div class="container">
+  <h2 class="mb-3">Member Dashboard</h2>
+
+  <div class="row mb-3">
+    <div class="col-md-6">
+      <div class="card p-3">
+        <h5>Assigned Tasks</h5>
+        <div class="small text-muted">
+          You have {{ assigned_tasks.count }} assigned tasks • Completed: {{ completed }}
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card p-3">
+        <h5>Your Projects</h5>
+        <div class="small text-muted">
+          {{ projects.count }} projects
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h4>Your Assigned Tasks</h4>
+  <div class="list-group mb-3">
+    {% for t in assigned_tasks %}
+  <a href="{% url 'task_detail' t.id %}" class="list-group-item list-group-item-action">
+    <div class="d-flex w-100 justify-content-between">
+      <h6 class="mb-1">{{ t.title }}</h6>
+      <small class="text-muted">{{ t.project.title }}</small>
+    </div>
+
+    <div class="small text-muted">
+      Status: {{ t.get_status_display }}
+      • Priority: {{ t.get_priority_display }}
+    </div>
+
+    <div class="small text-primary mt-1">
+      View details / Comment →
+    </div>
+  </a>
+{% empty %}
+  <div class="list-group-item text-muted">
+    No assigned tasks yet.
+  </div>
+{% endfor %}
+
+  </div>
+</div>

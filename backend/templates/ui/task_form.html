@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{% if task %}Edit Task{% else %}Create Task{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h2 class="mb-3">{% if task %}Edit Task{% else %}Create Task{% endif %}</h2>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <!-- Project -->
+    <div class="mb-3">
+      {{ form.project.label_tag }}
+      {{ form.project }}
+      {% if form.project.errors %}
+        <div class="text-danger small">{{ form.project.errors }}</div>
+      {% endif %}
+    </div>
+
+    <!-- Title -->
+    <div class="mb-3">
+      {{ form.title.label_tag }}
+      {{ form.title }}
+      {% if form.title.errors %}
+        <div class="text-danger small">{{ form.title.errors }}</div>
+      {% endif %}
+    </div>
+
+    <!-- Description -->
+    <div class="mb-3">
+      {{ form.description.label_tag }}
+      {{ form.description }}
+      {% if form.description.errors %}
+        <div class="text-danger small">{{ form.description.errors }}</div>
+      {% endif %}
+    </div>
+
+    <!-- Priority / Status / Assigned_to (Primary) / Due date -->
+    <div class="row">
+      <div class="col-md-3 mb-3">
+        {{ form.priority.label_tag }}
+        {{ form.priority }}
+        {% if form.priority.errors %}
+          <div class="text-danger small">{{ form.priority.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="col-md-3 mb-3">
+        {{ form.status.label_tag }}
+        {{ form.status }}
+        {% if form.status.errors %}
+          <div class="text-danger small">{{ form.status.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="col-md-3 mb-3">
+        {{ form.assigned_to.label_tag }} {# Primary owner #}
+        {{ form.assigned_to }}
+        {% if form.assigned_to.errors %}
+          <div class="text-danger small">{{ form.assigned_to.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="col-md-3 mb-3">
+        {{ form.due_date.label_tag }}
+        {{ form.due_date }}
+        {% if form.due_date.errors %}
+          <div class="text-danger small">{{ form.due_date.errors }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Multiple assignees -->
+    <div class="mb-3">
+      {{ form.assignees.label_tag }}
+      {{ form.assignees }}
+      <small class="text-muted d-block">
+        Hold Ctrl (Windows) বা Cmd (Mac) চাপলে একাধিক মেম্বার সিলেক্ট করতে পারো।
+      </small>
+      {% if form.assignees.errors %}
+        <div class="text-danger small">{{ form.assignees.errors }}</div>
+      {% endif %}
+    </div>
+
+    <!-- Attachment -->
+    <div class="mb-3">
+      {{ form.attachment.label_tag }}
+      {{ form.attachment }}
+      {% if form.attachment.errors %}
+        <div class="text-danger small">{{ form.attachment.errors }}</div>
+      {% endif %}
+      <div class="form-text">
+        Optional: spec / document / screenshot / reference file attach করতে পারো।
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <button class="btn btn-primary">
+      {% if task %}Save{% else %}Create{% endif %}
+    </button>
+    <a href="{% url 'project_list' %}" class="btn btn-secondary ms-2">Cancel</a>
+  </form>
+</div>
+{% endblock %}

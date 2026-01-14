@@ -1,0 +1,60 @@
+{# templates/partials/task_card.html #}
+<div class="list-group-item mb-2" data-task-id="{{ t.id }}">
+  <div class="d-flex justify-content-between">
+    <div>
+      <strong>{{ t.title }}</strong><br>
+      <a href="{% url 'task_detail' t.id %}" class="small">View / Comment</a><br>
+
+      <small class="text-muted">
+        Assignees:
+        {% if t.assignees.exists %}
+          {% for u in t.assignees.all %}
+            <span class="badge bg-secondary">{{ u.username }}</span>{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        {% else %}
+          {% if t.assigned_to %}
+            {{ t.assigned_to.username }}
+          {% else %}
+            -
+          {% endif %}
+        {% endif %}
+      </small>
+      <br>
+      <small class="text-muted">
+        Priority: {{ t.get_priority_display }}{% if t.due_date %} • Due: {{ t.due_date }}{% endif %}
+      </small>
+
+      {% if t.attachment %}
+        <br>
+        <small>
+          <a href="{% url 'task_attachment_download' t.id %}">Download attachment</a>
+        </small>
+      {% endif %}
+    </div>
+
+    <div class="ms-2">
+      {% if user.is_authenticated %}
+        {% comment %}
+          এখানে parentheses বা এক লাইনে বড় logical expression avoid করা হচ্ছে যাতে
+          Django smartif parsing error না দেয়. আমরা nested if ব্যবহার করছি।
+        {% endcomment %}
+
+        {% if user.is_admin or user.is_pm or t.assigned_to_id == user.id %}
+          {# Buttons based on current status #}
+          {% if t.status == "todo" %}
+            <button class="btn btn-sm btn-outline-primary btn-mark mb-1" data-status="in_progress">Start</button>
+            <button class="btn btn-sm btn-outline-warning btn-mark mb-1" data-status="blocked">Block</button>
+          {% elif t.status == "in_progress" %}
+            <button class="btn btn-sm btn-outline-success btn-mark mb-1" data-status="done">Done</button>
+            <button class="btn btn-sm btn-outline-warning btn-mark mb-1" data-status="blocked">Block</button>
+          {% elif t.status == "blocked" %}
+            <button class="btn btn-sm btn-outline-primary btn-mark mb-1" data-status="in_progress">Resume</button>
+            <button class="btn btn-sm btn-outline-success btn-mark mb-1" data-status="done">Done</button>
+          {% elif t.status == "done" %}
+            <button class="btn btn-sm btn-outline-secondary btn-mark mb-1" data-status="in_progress">Reopen</button>
+          {% endif %}
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>

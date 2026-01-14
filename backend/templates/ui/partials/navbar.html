@@ -1,0 +1,195 @@
+<nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm mb-4">
+  <div class="container-fluid">
+
+    <!-- BRAND -->
+    <a class="navbar-brand fw-bold" href="{% url 'dashboard' %}">PM System</a>
+
+    <!-- MOBILE TOGGLER -->
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <!-- NAV ITEMS -->
+    <div class="collapse navbar-collapse" id="mainNav">
+
+      <!-- LEFT SIDE MENU -->
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'dashboard' %}">Dashboard</a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'project_list' %}">Projects</a>
+        </li>
+
+        <!-- PM / ADMIN CAN CREATE -->
+        {% if user.is_authenticated and user.role != 'member' %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'project_create' %}">Create Project</a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'task_create' %}">Create Task</a>
+          </li>
+        {% endif %}
+
+        <!-- ADMIN ONLY -->
+        {% if user.is_authenticated and user.role == 'admin' %}
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'admin:index' %}">Admin</a>
+          </li>
+        {% endif %}
+      </ul>
+
+      <!-- RIGHT SIDE SECTION -->
+      <ul class="navbar-nav ms-auto align-items-center">
+
+        <!-- 🌗 THEME TOGGLE BUTTON -->
+        <li class="nav-item me-2">
+          <button id="theme-toggle" class="btn btn-sm btn-outline-secondary">
+            🌓
+          </button>
+        </li>
+
+        <!-- 🔔 NOTIFICATIONS DROPDOWN -->
+        <li class="nav-item dropdown me-3">
+          <button
+            id="notif-btn"
+            class="btn btn-outline-secondary dropdown-toggle"
+            data-bs-toggle="dropdown">
+            🔔
+            <span id="notif-badge" class="badge bg-danger" style="display:none;">0</span>
+          </button>
+
+          <ul id="notif-menu" class="dropdown-menu dropdown-menu-end" style="min-width: 320px;">
+            <li class="dropdown-item text-muted">Loading...</li>
+          </ul>
+        </li>
+
+        <!-- USER DROPDOWN -->
+        {% if user.is_authenticated %}
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle fw-semibold" href="#" data-bs-toggle="dropdown">
+              {{ user.username }} ({{ user.role }})
+            </a>
+
+            <ul class="dropdown-menu dropdown-menu-end">
+
+              {% if user.role == 'admin' %}
+                <li>
+                  <a class="dropdown-item" href="{% url 'admin:users_user_changelist' %}">
+                    Manage Users
+                  </a>
+                </li>
+              {% endif %}
+
+              <li>
+                <form method="post" action="{% url 'logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item">Logout</button>
+                </form>
+              </li>
+
+            </ul>
+          </li>
+        {% else %}
+          <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Login</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- NOTIFICATION JAVASCRIPT -->
+<script>
+  async function safeJson(resp) {
+    try { return await resp.json(); } catch { return null; }
+  }
+
+  async function fetchNotifications() {
+    try {
+      const respCount = await fetch('/api/notifications/unread_count/', {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
+
+      if (respCount.ok) {
+        const data = await safeJson(respCount);
+        const unread = data?.unread ?? 0;
+        const badge = document.getElementById('notif-badge');
+        badge.style.display = unread > 0 ? 'inline-block' : 'none';
+        badge.textContent = unread;
+      }
+
+      const resp = await fetch('/api/notifications/', {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
+
+      const payload = resp.ok ? await safeJson(resp) : [];
+      const menu = document.getElementById('notif-menu');
+      menu.innerHTML = '';
+
+      const items = Array.isArray(payload) ? payload : payload.results || [];
+
+      if (!items.length) {
+        menu.innerHTML = '<li class="dropdown-item text-muted">No notifications</li>';
+        return;
+      }
+
+      items.forEach((n) => {
+        const li = document.createElement('li');
+        li.className = 'dropdown-item';
+        li.innerHTML = `
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div><strong>${n.actor?.username || 'System'}</strong> — ${n.verb}</div>
+              <div class="small text-muted">${new Date(n.created_at).toLocaleString()}</div>
+            </div>
+            <div>${n.is_read ? '' : '<button class="btn btn-sm btn-link mark-read">Mark</button>'}</div>
+          </div>
+        `;
+
+        if (!n.is_read) {
+          li.querySelector('.mark-read').addEventListener('click', async function (e) {
+            e.stopPropagation();
+            const csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+            await fetch(`/api/notifications/${n.id}/mark_read/`, {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'X-CSRFToken': csrf }
+            });
+            fetchNotifications();
+          });
+        }
+
+        menu.appendChild(li);
+      });
+    } catch (err) {
+      console.error('Notification error:', err);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    fetchNotifications();
+    setInterval(fetchNotifications, 5000);
+
+    const notifBtn = document.getElementById('notif-btn');
+    if (notifBtn) {
+      notifBtn.addEventListener('click', async () => {
+        const csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+        await fetch('/api/notifications/mark_all_read/', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'X-CSRFToken': csrf },
+        });
+
+        const badge = document.getElementById('notif-badge');
+        badge.style.display = 'none';
+        badge.textContent = '0';
+        fetchNotifications();
+      });
+    }
+  });
+</script>

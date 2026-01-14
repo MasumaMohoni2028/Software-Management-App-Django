@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{% if project %}Edit Project{% else %}Create Project{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h2 class="mb-3">{% if project %}Edit Project{% else %}Create Project{% endif %}</h2>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <div class="mb-3">
+      {{ form.title.label_tag }}
+      {{ form.title }}
+      {% if form.title.errors %}<div class="text-danger small">{{ form.title.errors }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+      {{ form.description.label_tag }}
+      {{ form.description }}
+      {% if form.description.errors %}<div class="text-danger small">{{ form.description.errors }}</div>{% endif %}
+    </div>
+
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        {{ form.start_date.label_tag }}
+        {{ form.start_date }}
+        {% if form.start_date.errors %}<div class="text-danger small">{{ form.start_date.errors }}</div>{% endif %}
+      </div>
+      <div class="col-md-4 mb-3">
+        {{ form.end_date.label_tag }}
+        {{ form.end_date }}
+        {% if form.end_date.errors %}<div class="text-danger small">{{ form.end_date.errors }}</div>{% endif %}
+      </div>
+      <div class="col-md-4 mb-3">
+        {{ form.members.label_tag }}
+        {{ form.members }}
+        {% if form.members.errors %}<div class="text-danger small">{{ form.members.errors }}</div>{% endif %}
+      </div>
+    </div>
+
+    <button class="btn btn-primary">{% if project %}Save Changes{% else %}Create{% endif %}</button>
+    <a href="{% url 'project_list' %}" class="btn btn-secondary ms-2">Cancel</a>
+  </form>
+</div>
+{% endblock %}

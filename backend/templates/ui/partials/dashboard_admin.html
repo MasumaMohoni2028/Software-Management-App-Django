@@ -1,0 +1,55 @@
+{# templates/ui/partials/dashboard_admin.html #}
+<div class="container">
+  <h2 class="mb-3">Admin Dashboard</h2>
+
+  <div class="row mb-4">
+    <div class="col-md-4">
+      <div class="card p-3">
+        <h5>Total Projects</h5>
+        <div class="display-6">{{ projects.count }}</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card p-3">
+        <h5>Total Tasks</h5>
+        <div class="display-6">{{ total_tasks }}</div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card p-3">
+        <h5>Total Users</h5>
+        <div class="display-6">
+          {{ users_count|default:"-" }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h4>Recent Projects</h4>
+  <div class="list-group mb-3">
+    {% for p in projects|slice:":10" %}
+      <a href="{% url 'project_detail' p.id %}" class="list-group-item list-group-item-action">
+        <div class="d-flex w-100 justify-content-between">
+          <h5 class="mb-1">{{ p.title }}</h5>
+          <small>{{ p.created_at|date:"Y-m-d" }}</small>
+        </div>
+        <p class="mb-1 text-muted">{{ p.description|truncatewords:20 }}</p>
+        <small>
+          Members: {{ p.members.count }}
+          {% if p.created_by %}
+            • Created by: {{ p.created_by.username }}
+          {% else %}
+            • Created by: -
+          {% endif %}
+        </small>
+      </a>
+    {% empty %}
+      <div class="list-group-item">No projects yet.</div>
+    {% endfor %}
+  </div>
+
+  {# সরাসরি admin-এ user list এ যাওয়ার লিংক #}
+  <a href="{% url 'admin:users_user_changelist' %}" class="btn btn-outline-primary">
+    Manage Users
+  </a>
+</div>
