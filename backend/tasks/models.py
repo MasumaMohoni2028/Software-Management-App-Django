@@ -15,7 +15,7 @@ class Task(models.Model):
     STATUS_IN_PROGRESS = "in_progress"
     STATUS_BLOCKED = "blocked"
     STATUS_DONE = "done"
-
+    is_approved = models.BooleanField(null=True, default=None)
     STATUS_CHOICES = [
         (STATUS_BACKLOG, "Backlog"),
         (STATUS_TODO, "To Do"),
@@ -23,7 +23,7 @@ class Task(models.Model):
         (STATUS_BLOCKED, "Blocked"),
         (STATUS_DONE, "Done"),
     ]
-
+    
     project = models.ForeignKey("projects.Project", on_delete=models.CASCADE, related_name="tasks")
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
@@ -33,6 +33,8 @@ class Task(models.Model):
     choices=STATUS_CHOICES,
     default=STATUS_BACKLOG
     )
+    is_approved = models.BooleanField(null=True, default=None)
+    rejection_reason = models.TextField(blank=True, null=True)
     assigned_to = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="primary_tasks")
     assignees = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="assigned_tasks")  # <- multiple members
     due_date = models.DateField(null=True, blank=True)

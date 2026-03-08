@@ -6,7 +6,16 @@ class Project(models.Model):
     description = models.TextField(blank=True)
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
-
+    status = models.CharField(
+        max_length=20,
+        choices=[
+            ("pending", "Pending"),
+            ("approved", "Approved"),
+            ("rejected", "Rejected"),
+        ],
+        default="pending"
+    )
+    rejection_reason = models.TextField(blank=True, null=True)
     # 🔴 multiple members
     members = models.ManyToManyField(
         settings.AUTH_USER_MODEL,

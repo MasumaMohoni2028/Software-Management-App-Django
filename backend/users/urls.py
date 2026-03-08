@@ -13,6 +13,9 @@ from .views import (
     RegisterAPIView,
     MeView,
     MyTeammatesAPI,
+    UserSettingsAPIView,
+    ChangePasswordAPIView,
+    UserSummaryAPIView,
 )
 
 
@@ -26,6 +29,11 @@ urlpatterns = [
     path("login/", CustomLoginView.as_view(), name="login"),
     path("logout/", CustomLogoutView.as_view(), name="logout"),
     path("register/", RegisterTemplateView.as_view(), name="register"),
+
+    #settings
+    path("settings/", UserSettingsAPIView.as_view(), name="user-settings"),
+    path("change-password/", ChangePasswordAPIView.as_view(), name="change-password"),
+    path("summary/", UserSummaryAPIView.as_view(), name="user-summary"),
 
     # API endpoints
     path("users/", UserListAPI.as_view(), name="api_user_list"),

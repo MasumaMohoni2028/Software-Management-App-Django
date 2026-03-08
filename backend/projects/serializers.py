@@ -23,9 +23,13 @@ class ProjectSerializer(serializers.ModelSerializer):
     )
 
     # 🔹 Auto-set creator from JWT user
-    created_by = serializers.HiddenField(
-        default=serializers.CurrentUserDefault()   # ✅ FIX 2
-    )
+    created_by = UserSimpleSerializer(read_only=True)
+
+    created_by_id = serializers.HiddenField(
+        default=serializers.CurrentUserDefault(),
+        source="created_by"
+)
+
 
     class Meta:
         model = Project
@@ -35,9 +39,12 @@ class ProjectSerializer(serializers.ModelSerializer):
             "description",
             "start_date",
             "end_date",
+            "status",
+            "rejection_reason",
             "members",
             "members_ids",
             "created_by",
+            "created_by_id",
             "created_at",
             "updated_at",
         ]
@@ -53,13 +60,16 @@ class ProjectSerializer(serializers.ModelSerializer):
 
             for user in members:
                 if user != project.created_by:
-                    Notification.objects.create(
-                        actor=project.created_by,
-                        recipient=user,
-                        verb=f"created a project: {project.title}",
-                        content_type=ContentType.objects.get_for_model(Project),
-                        object_id=project.id,
-                )
+                    try:  # ✅ SAFETY: notifications must never crash project creation
+                        Notification.objects.create(
+                            actor=project.created_by,
+                            recipient=user,
+                            verb=f"created a project: {project.title}",
+                            content_type=ContentType.objects.get_for_model(Project),
+                            object_id=project.id,
+                        )
+                    except Exception as e:
+                        print("Notification error:", e)
         return project
 
     def update(self, instance, validated_data):
@@ -73,12 +83,16 @@ class ProjectSerializer(serializers.ModelSerializer):
         
 
             for user in members:
-                Notification.objects.create(
-                    actor=self.context["request"].user,
-                    recipient=user,
-                    verb=f"updated project: {instance.title}",
-                    content_type=ContentType.objects.get_for_model(Project),
-                    object_id=instance.id,
-                )
+                try:  # ✅ SAFETY
+                    Notification.objects.create(
+                        actor=self.context["request"].user,
+                        recipient=user,
+                        verb=f"updated project: {instance.title}",
+                        content_type=ContentType.objects.get_for_model(Project),
+                        object_id=instance.id,
+                    )
+                except Exception as e:
+                    print("Notification error:", e)
+
         instance.save()
         return instance

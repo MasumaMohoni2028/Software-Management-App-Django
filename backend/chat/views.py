@@ -1,6 +1,8 @@
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from projects.models import Project
+
 
 from .models import ChatRoom, Message
 from .serializers import MessageSerializer
@@ -15,7 +17,16 @@ class ChatMessageView(APIView):
         """
         Chat history (universal chat)
         """
-        room = ChatRoom.objects.get(project_id=project_id)
+        room, _ = ChatRoom.objects.get_or_create(project_id=project_id)
+        project = room.project
+
+        if not self.has_chat_access(request.user, project):
+               return Response(
+                    {"detail": "You do not have access to this chat room."},
+                    status=403
+                )
+
+
 
         messages = room.messages.select_related("sender").order_by("created_at")
         serializer = MessageSerializer(messages, many=True)
@@ -25,10 +36,14 @@ class ChatMessageView(APIView):
         """
         Send message (any logged-in user)
         """
-        room = ChatRoom.objects.get(project_id=project_id)
+        room, _ = ChatRoom.objects.get_or_create(project_id=project_id)
+        project = room.project
+
+        if not self.has_chat_access(request.user, project):
+            return Response({"detail": "You do not have access"}, status=403)
 
         content = request.data.get("content")
-        if not content:
+        if not content or not content.strip():
             return Response(
                 {"detail": "Message content is required"},
                 status=400
@@ -53,3 +68,26 @@ class ChatMessageView(APIView):
 
         serializer = MessageSerializer(message)
         return Response(serializer.data, status=201)
+    
+
+    def has_chat_access(self, user, project):
+        """
+    Chat access rules:
+    - Admin: access all project chats
+    - Project creator (PM): access their own project chat
+    - Members: access projects they belong to
+    """
+
+    # Admin
+        if user.is_admin or user.is_superuser:
+            return True
+
+    # Project creator (PM)
+        if project.created_by == user:
+            return True
+
+    # Project members
+        if project.members.filter(id=user.id).exists():
+            return True
+
+        return False

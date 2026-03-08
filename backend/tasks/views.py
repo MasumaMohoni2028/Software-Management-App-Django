@@ -10,10 +10,16 @@ from django.views.generic import CreateView
 from django.urls import reverse_lazy
 from django.db.models import Q  # ✅ REQUIRED
 from .permissions import CanUpdateTask
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework import status
+
 
 
 class TaskViewSet(viewsets.ModelViewSet):
-    queryset = Task.objects.select_related("project", "assigned_to", "created_by").all()
+    queryset = Task.objects.select_related(
+        "project", "assigned_to", "created_by"
+    ).order_by("-created_at")
     serializer_class = TaskSerializer
     #permission_classes = [IsAuthenticated]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -34,11 +40,13 @@ class TaskViewSet(viewsets.ModelViewSet):
 
         #return qs
     #
+    
     def get_permissions(self):
         if self.action in ["update", "partial_update"]:
             return [IsAuthenticated(), CanUpdateTask()]
         return [IsAuthenticated()]
     #
+    
     def get_queryset(self):
         user = self.request.user
 
@@ -60,6 +68,43 @@ class TaskViewSet(viewsets.ModelViewSet):
         instance = self.get_object()
         instance._actor = self.request.user  # signal থেকে পড়বে
         serializer.save()
+    # ✅ ADMIN APPROVAL ENDPOINTS
+
+    @action(detail=True, methods=["patch"], permission_classes=[IsAuthenticated])
+    def approve(self, request, pk=None):
+        task = self.get_object()
+
+        if not request.user.is_admin:
+            return Response({"error": "Admin only"}, status=403)
+
+        task.is_approved = True
+        task.save()
+        return Response({"message": "Task approved"}, status=200)
+
+
+    @action(detail=True, methods=["patch"], permission_classes=[IsAuthenticated])
+    def reject(self, request, pk=None):
+        task = self.get_object()
+
+        if not request.user.is_admin:
+            return Response({"error": "Admin only"}, status=403)
+
+        reason = request.data.get("rejection_reason")
+
+        if not reason:
+            return Response(
+                {"rejection_reason": "Reason required"},
+                status=400
+            )
+
+        task.is_approved = False
+        task.rejection_reason = reason   # ✅ SAVE REASON
+        task.save()
+
+        serializer = self.get_serializer(task)  # ✅ return updated task
+        return Response(serializer.data, status=200)
+
+
 
 class TaskCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
     model = Task

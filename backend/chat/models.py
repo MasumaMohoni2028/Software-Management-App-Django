@@ -14,8 +14,8 @@ class ChatRoom(models.Model):
         on_delete=models.CASCADE,
         related_name="chat_room"
     )
-    members = models.ManyToManyField(User)
-    created_at = models.DateTimeField(auto_now_add=True)
+    #members = models.ManyToManyField(User)
+    #created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
        return f"Chat for {self.project.title}"

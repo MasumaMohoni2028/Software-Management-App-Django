@@ -27,9 +27,32 @@ class TaskSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Task
-        fields = ["id","project","project_id","title","description","priority","status","due_date","assigned_to","assigned_to_id","created_by","created_at","updated_at"]
+        fields = ["id","project","project_id","title","description","priority","status","is_approved","rejection_reason", "due_date","assigned_to","assigned_to_id","created_by","created_at","updated_at"]
         read_only_fields = ["created_by","created_at","updated_at"]
+        
+    def validate(self, attrs):
+        request = self.context.get("request")
+        user = request.user if request else None
 
+        new_status = attrs.get("status")
+        is_approved = attrs.get("is_approved")
+        reason = attrs.get("rejection_reason")
+
+        # ❌ Reject must have reason
+        if is_approved is False and not reason:
+            raise serializers.ValidationError({
+                "rejection_reason": "Rejection reason is required"
+            })
+
+        # 🔁 Resubmit clears review
+        if (
+            new_status == Task.STATUS_DONE
+            and is_approved is None
+            and "rejection_reason" not in attrs
+        ):
+            attrs["rejection_reason"] = ""
+
+        return attrs
     def create(self, validated_data):
         request = self.context.get("request")
         if request and request.user:
